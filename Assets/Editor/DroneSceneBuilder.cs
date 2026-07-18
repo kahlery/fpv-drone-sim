@@ -21,6 +21,24 @@ public static class DroneSceneBuilder
     const string ProfilesFolder = "Assets/Art/Profiles";
     const string TexturesFolder = "Assets/Art/Textures";
     const string IconsFolder = "Assets/Art/Icons";
+    const string EnvironmentModelsFolder = "Assets/Art/Environment/Models";
+    const string GroundTexturePath = "Assets/Art/Textures/Ground/GroundGrass_Albedo.jpg";
+
+    // Free CC0 Kenney Nature Kit models (Assets/Art/Environment/Kenney_NatureKit_License.txt)
+    // dropped in to replace the old primitive-built trees/rocks/foliage.
+    static readonly string[] TreeModelNames =
+    {
+        "tree_pineTallA_detailed", "tree_pineTallB_detailed", "tree_pineRoundA",
+        "tree_pineRoundC", "tree_oak", "tree_detailed",
+    };
+    static readonly string[] RockModelNames =
+    {
+        "rock_largeA", "rock_largeC", "rock_largeE", "rock_smallA", "rock_smallD", "rock_tallB",
+    };
+    static readonly string[] FoliageModelNames =
+    {
+        "plant_bushLarge", "plant_bushDetailed", "grass_large", "flower_yellowA", "flower_purpleA",
+    };
 
     // Classic analog-goggle OSD green, plus warning tones reused across
     // the HUD readouts.
@@ -30,7 +48,7 @@ public static class DroneSceneBuilder
 
     class Mats
     {
-        public Material Ground, TreeTrunk, TreeLeaves, GateA, GateB, Body, Arm, MotorPod, Propeller, Accent;
+        public Material GateA, GateB, Body, Arm, MotorPod, Propeller, Accent;
         public Material Concrete, RustMetal, Sandbag, Barrel;
     }
 
@@ -49,6 +67,8 @@ public static class DroneSceneBuilder
         RemoveExisting("Global Volume");
         RemoveExisting("Ground");
         RemoveExisting("Trees");
+        RemoveExisting("Rocks");
+        RemoveExisting("Foliage");
         RemoveExisting("Gates");
         RemoveExisting("Outpost");
         RemoveExisting("Drone");
@@ -59,11 +79,15 @@ public static class DroneSceneBuilder
         BuildAppIcon();
 
         Mats mats = BuildMaterials();
+        ConfigureEnvironmentLighting();
 
         BuildGround(mats);
-        BuildTrees(mats, 18);
+        BuildTrees(18);
+        BuildRocksAndFoliage(24);
         BuildGates(mats, 6);
         BuildOutpost(mats);
+
+        MarkStaticRecursive(GameObject.Find("Outpost"));
 
         GameObject drone = BuildDrone(mats);
         BuildFpvCamera(drone);
@@ -103,6 +127,41 @@ public static class DroneSceneBuilder
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
+        // Was left on "Automatic" (ties the shipped target API level to
+        // whatever SDK happens to be installed on the build machine)
+        // instead of an explicit version - Play Store enforces a minimum
+        // target API each year, so pin to a known-current one instead.
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
+
+        // Custom splash background so the default Unity splash doesn't
+        // flash a mismatched white/gray frame before the app's own
+        // black-and-OSD-green look kicks in. Full splash removal/logo
+        // customization is a Pro-only feature, so this is wrapped
+        // defensively and just no-ops on Personal rather than failing
+        // the whole build.
+        try
+        {
+            PlayerSettings.SplashScreen.backgroundColor = new Color(0.015f, 0.03f, 0.02f, 1f);
+            PlayerSettings.SplashScreen.blurBackgroundImage = false;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"DroneSceneBuilder: could not set splash background color ({e.Message}). Set it manually in Player Settings > Splash Image.");
+        }
+    }
+
+    // Subtle depth cue so the (currently untouched default procedural)
+    // skybox doesn't just cut off into flat color at the world's edge -
+    // cheap on mobile since URP's fog is a single fragment-shader term,
+    // no extra draw calls or textures.
+    static void ConfigureEnvironmentLighting()
+    {
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogColor = new Color(0.62f, 0.68f, 0.6f);
+        RenderSettings.fogStartDistance = 90f;
+        RenderSettings.fogEndDistance = 260f;
     }
 
     // ---------------------------------------------------------------
@@ -208,6 +267,28 @@ public static class DroneSceneBuilder
             PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { mainIcon });
             PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Android, new[] { mainIcon });
         }
+
+        ConfigureAdaptiveIcon();
+    }
+
+    // AppIconForeground/AppIconBackground are generated above for exactly
+    // this purpose, but wiring them into Android's Adaptive Icon slot
+    // (Player Settings > Android > Icon > Adaptive) needs the
+    // AndroidPlatformIconKind/PlatformIcon API, which only exists when the
+    // Android Build Support module is installed - it's not present on
+    // every machine that runs this tool (this one included), so a
+    // hard-coded call here would fail to compile for anyone without that
+    // module. Left as a manual step; do it once before the Play Store
+    // submission build: Player Settings > Android > Icon > Adaptive,
+    // drop AppIconBackground.png in Background and AppIconForeground.png
+    // in Foreground.
+    static void ConfigureAdaptiveIcon()
+    {
+        string bgPath = $"{IconsFolder}/AppIconBackground.png";
+        string fgPath = $"{IconsFolder}/AppIconForeground.png";
+        if (AssetDatabase.LoadAssetAtPath<Texture2D>(bgPath) == null || AssetDatabase.LoadAssetAtPath<Texture2D>(fgPath) == null) return;
+
+        Debug.Log($"DroneSceneBuilder: adaptive icon layers ready at {bgPath} / {fgPath} - assign them manually in Player Settings > Android > Icon > Adaptive before the Play Store build (needs the Android Build Support module, which isn't installed in every Editor).");
     }
 
     static float DistToSegment(Vector2 p, Vector2 a, Vector2 b)
@@ -246,9 +327,6 @@ public static class DroneSceneBuilder
     {
         return new Mats
         {
-            Ground = CreateMat("Mat_Ground", new Color(0.20f, 0.45f, 0.18f)),
-            TreeTrunk = CreateMat("Mat_TreeTrunk", new Color(0.35f, 0.22f, 0.12f)),
-            TreeLeaves = CreateMat("Mat_TreeLeaves", new Color(0.16f, 0.5f, 0.2f)),
             GateA = CreateMat("Mat_GateOrange", new Color(0.95f, 0.35f, 0.05f)),
             GateB = CreateMat("Mat_GateWhite", new Color(0.85f, 0.85f, 0.85f)),
             Body = CreateMat("Mat_DroneBody", new Color(0.12f, 0.12f, 0.14f)),
@@ -289,11 +367,44 @@ public static class DroneSceneBuilder
         ground.name = "Ground";
         ground.transform.position = Vector3.zero;
         ground.transform.localScale = new Vector3(20f, 1f, 20f);
-        ground.GetComponent<Renderer>().sharedMaterial = m.Ground;
+        ground.GetComponent<Renderer>().sharedMaterial = GetGroundMaterial();
+        GameObjectUtility.SetStaticEditorFlags(ground, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.NavigationStatic);
     }
 
-    static void BuildTrees(Mats m, int count)
+    // Ground material uses the plane's built-in UVs (a 10x10 unit quad
+    // before the transform scale above), so tiling here is expressed in
+    // world units per texture repeat rather than a flat multiplier.
+    static Material GetGroundMaterial()
     {
+        string path = $"{MaterialsFolder}/Mat_Ground.mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(mat, path);
+        }
+
+        Texture2D groundTex = AssetDatabase.LoadAssetAtPath<Texture2D>(GroundTexturePath);
+        if (groundTex != null)
+        {
+            mat.SetTexture("_BaseMap", groundTex);
+            // Plane is 10x10 units at scale 1; overall ground spans ~200x200
+            // world units (scale 20), so this repeats the texture roughly
+            // every 5 units - dense enough to read as ground, not a smear.
+            mat.SetTextureScale("_BaseMap", new Vector2(40f, 40f));
+        }
+        mat.color = Color.white;
+        mat.SetFloat("_Smoothness", 0.08f);
+        mat.SetFloat("_Metallic", 0f);
+        EditorUtility.SetDirty(mat);
+        return mat;
+    }
+
+    static void BuildTrees(int count)
+    {
+        GameObject[] treePrefabs = LoadModels(TreeModelNames);
+        if (treePrefabs.Length == 0) return;
+
         GameObject parent = new GameObject("Trees");
         var rng = new System.Random(12345);
         for (int i = 0; i < count; i++)
@@ -301,35 +412,74 @@ public static class DroneSceneBuilder
             float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
             float radius = 30f + (float)rng.NextDouble() * 50f;
             Vector3 pos = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
-            BuildTree(parent.transform, pos, m, rng);
+            GameObject prefab = treePrefabs[rng.Next(treePrefabs.Length)];
+            float scale = 0.8f + (float)rng.NextDouble() * 0.9f;
+            SpawnModel(parent.transform, prefab, pos, (float)(rng.NextDouble() * 360.0), scale);
         }
     }
 
-    static void BuildTree(Transform parent, Vector3 pos, Mats m, System.Random rng)
+    // Rocks and low foliage clutter scattered in the same ring as the
+    // trees, kept clear of the gate circuit (radius 40) and the outpost
+    // (around 58,24) so they read as scenery, not obstacles.
+    static void BuildRocksAndFoliage(int count)
     {
-        GameObject tree = new GameObject("Tree");
-        tree.transform.SetParent(parent);
-        tree.transform.position = pos;
-        tree.transform.rotation = Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
+        GameObject[] rockPrefabs = LoadModels(RockModelNames);
+        GameObject[] foliagePrefabs = LoadModels(FoliageModelNames);
+        if (rockPrefabs.Length == 0 && foliagePrefabs.Length == 0) return;
 
-        float scale = 0.8f + (float)rng.NextDouble() * 0.9f;
-        float trunkHeight = 2.4f * scale;
+        GameObject rocksParent = new GameObject("Rocks");
+        GameObject foliageParent = new GameObject("Foliage");
+        var rng = new System.Random(4242);
+        Vector2 outpostCenter = new Vector2(58f, 24f);
 
-        GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        trunk.name = "Trunk";
-        trunk.transform.SetParent(tree.transform, false);
-        trunk.transform.localScale = new Vector3(0.35f * scale, trunkHeight * 0.5f, 0.35f * scale);
-        trunk.transform.localPosition = new Vector3(0f, trunkHeight * 0.5f, 0f);
-        trunk.GetComponent<Renderer>().sharedMaterial = m.TreeTrunk;
+        for (int i = 0; i < count; i++)
+        {
+            float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
+            float radius = 22f + (float)rng.NextDouble() * 60f;
+            Vector3 pos = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
 
-        GameObject canopy = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        canopy.name = "Canopy";
-        canopy.transform.SetParent(tree.transform, false);
-        canopy.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-        float canopySize = 1.8f * scale;
-        canopy.transform.localScale = new Vector3(canopySize, canopySize, canopySize);
-        canopy.transform.localPosition = new Vector3(0f, trunkHeight + canopySize * 0.35f, 0f);
-        canopy.GetComponent<Renderer>().sharedMaterial = m.TreeLeaves;
+            if (Vector2.Distance(new Vector2(pos.x, pos.z), outpostCenter) < 20f) continue;
+
+            bool placeRock = rockPrefabs.Length > 0 && (foliagePrefabs.Length == 0 || rng.NextDouble() < 0.4);
+            GameObject[] pool = placeRock ? rockPrefabs : foliagePrefabs;
+            if (pool.Length == 0) continue;
+
+            GameObject prefab = pool[rng.Next(pool.Length)];
+            float scale = 0.7f + (float)rng.NextDouble() * 0.8f;
+            SpawnModel((placeRock ? rocksParent : foliageParent).transform, prefab, pos, (float)(rng.NextDouble() * 360.0), scale);
+        }
+    }
+
+    static GameObject[] LoadModels(string[] names)
+    {
+        var loaded = new System.Collections.Generic.List<GameObject>(names.Length);
+        foreach (string n in names)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{EnvironmentModelsFolder}/{n}.fbx");
+            if (prefab != null) loaded.Add(prefab);
+            else Debug.LogWarning($"DroneSceneBuilder: environment model '{n}.fbx' not found under {EnvironmentModelsFolder}, skipping.");
+        }
+        return loaded.ToArray();
+    }
+
+    static void SpawnModel(Transform parent, GameObject prefab, Vector3 pos, float yRotation, float scale)
+    {
+        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        instance.name = prefab.name;
+        instance.transform.position = pos;
+        instance.transform.rotation = Quaternion.Euler(0f, yRotation, 0f);
+        instance.transform.localScale = Vector3.one * scale;
+        MarkStaticRecursive(instance);
+    }
+
+    // Kenney models are single-mesh, but this stays recursive so it also
+    // covers the multi-part Gates/Outpost geometry when reused elsewhere -
+    // baked lighting only applies to GameObjects that are themselves
+    // marked static, not just their parent.
+    static void MarkStaticRecursive(GameObject go)
+    {
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic);
+        foreach (Transform child in go.transform) MarkStaticRecursive(child.gameObject);
     }
 
     static void BuildGates(Mats m, int count)

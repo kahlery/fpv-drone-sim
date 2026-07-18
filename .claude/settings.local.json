@@ -2,7 +2,41 @@
   "permissions": {
     "allow": [
       "Bash(find . -maxdepth 3 -not -path '*/\\\\.*')",
-      "Bash(unzip -q nature-kit.zip -d nature-kit)"
+      "Bash(unzip -q nature-kit.zip -d nature-kit)",
+      "Bash(git rm *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(SRC=\"C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/assets/nature-kit/License.txt\" *)",
+      "Bash(curl -sL -o c:/Users/selin/Desktop/fpv-drone-sim-main/Assets/Art/Textures/Ground/GroundGrass_Albedo.jpg https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_grass_rock/aerial_grass_rock_diff_2k.jpg)",
+      "Bash(tail -200 \"C:/Users/selin/AppData/Local/Unity/Editor/Editor.log\" 2>/dev/null | tail -150)",
+      "Read(//c/Users/selin/AppData/Local/Unity/Editor/**)",
+      "Bash('/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' -batchmode -nographic -projectPath c:/Users/selin/Desktop/fpv-drone-sim-main -executeMethod DroneSceneBuilder.Build -quit -logFile C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/unity_build2.log)",
+      "Bash(echo \"EXITCODE:$?\")",
+      "Bash(grep -n \"error CS\\\\|Exiting without\\\\|entitlement\\\\|Licensing\" \"C:/Users/selin/AppData/Local/Unity/Editor/Editor.log\" | tail -40)",
+      "Bash(grep -rl \"struct MaterialDescription\\\\|class MaterialDescription\" \"/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Data/Managed\" 2>/dev/null | head -5 *)",
+      "Read(//c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Data/Managed/**)",
+      "Bash(powershell -Command \"\\(Get-Item 'Assets\\\\Editor\\\\EnvironmentAssetPostprocessor.cs'\\).LastWriteTime\")",
+      "Bash(grep -n \"^Date:\" \"C:/Users/selin/AppData/Local/Unity/Editor/Editor.log\")",
+      "Bash(powershell -Command \"Test-Path 'C:\\\\ProgramData\\\\Unity\\\\Unity_lic.ulf'; Get-ChildItem 'C:\\\\ProgramData\\\\Unity' -ErrorAction SilentlyContinue\")",
+      "Bash('/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' -batchmode -nographic -projectPath c:/Users/selin/Desktop/fpv-drone-sim-main -executeMethod DroneSceneBuilder.Build -quit -logFile C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/unity_build3.log)",
+      "Bash(powershell -Command \"Get-Process Unity -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,StartTime\")",
+      "PowerShell(Get-Process Unity -ErrorAction SilentlyContinue)",
+      "PowerShell(Stop-Process -Force -Confirm:$false)",
+      "Bash(powershell -Command \"Get-Process Unity -ErrorAction SilentlyContinue\")",
+      "Bash('/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' -batchmode -nographic -projectPath c:/Users/selin/Desktop/fpv-drone-sim-main -executeMethod DroneSceneBuilder.Build -quit -logFile C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/unity_build4.log)",
+      "Bash(grep -E \"^AndroidApiLevel[0-9]+$\")",
+      "Bash(sort -t l -k2 -n)",
+      "Bash(grep -iE \"^AndroidPlatformIconKind$|^PlatformIcon$|^NamedBuildTarget$|SetPlatformIcons|GetPlatformIcons|maxLayerCount|SetTextures\")",
+      "Bash(grep -iE \"^AndroidPlatformIconKind$|^Adaptive$|^Legacy$|^Round$|^Foreground$|^Background$\")",
+      "Bash(strings \"/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Data/Managed/UnityEditor.dll\" 2>/dev/null | grep -i \"PlatformIconKind\\\\|AdaptiveForeground\\\\|AdaptiveBackground\\\\|Adaptive\" | sort -u | head -30)",
+      "Read(//c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Data/PlaybackEngines/**)",
+      "Bash(xargs -I{} sh -c 'strings \"{}\" 2>/dev/null | grep -l \"\" >/dev/null; strings \"{}\" 2>/dev/null | grep -qi \"AndroidPlatformIconKind\" && echo \"{}\"')",
+      "Bash(find \"/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Data/PlaybackEngines/AndroidPlayer\" -iname \"*Editor*.dll\" 2>/dev/null)",
+      "Bash('/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' -batchmode -nographic -projectPath c:/Users/selin/Desktop/fpv-drone-sim-main -executeMethod DroneSceneBuilder.Build -quit -logFile C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/unity_build5.log)",
+      "Bash('/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' -batchmode -nographic -projectPath c:/Users/selin/Desktop/fpv-drone-sim-main -executeMethod DroneSceneBuilder.Build -quit -logFile C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/unity_build6.log)"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\selin\\Desktop\\fpv-drone-sim-main\\Assets\\Art\\Environment"
     ]
   }
 }
