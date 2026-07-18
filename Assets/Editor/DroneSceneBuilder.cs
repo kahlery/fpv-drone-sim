@@ -40,6 +40,14 @@ public static class DroneSceneBuilder
         "plant_bushLarge", "plant_bushDetailed", "grass_large", "flower_yellowA", "flower_purpleA",
     };
 
+    // Kenney Nature Kit FBX files carry UnitScaleFactor 10 (1 file unit =
+    // 10cm) in their metadata, so with useFileScale on they import at
+    // roughly 1/10 the size their vertex data suggests - a "tall pine"
+    // lands around 1-1.5m instead of reading as an actual tree next to
+    // the drone. This corrects back up to a believable scale on top of
+    // the per-instance random variation below.
+    const float EnvironmentModelScale = 4f;
+
     // Classic analog-goggle OSD green, plus warning tones reused across
     // the HUD readouts.
     static readonly Color OsdGreen = new Color(0.25f, 1f, 0.35f);
@@ -82,8 +90,8 @@ public static class DroneSceneBuilder
         ConfigureEnvironmentLighting();
 
         BuildGround(mats);
-        BuildTrees(18);
-        BuildRocksAndFoliage(24);
+        BuildTrees(30);
+        BuildRocksAndFoliage(34);
         BuildGates(mats, 6);
         BuildOutpost(mats);
 
@@ -413,7 +421,7 @@ public static class DroneSceneBuilder
             float radius = 30f + (float)rng.NextDouble() * 50f;
             Vector3 pos = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
             GameObject prefab = treePrefabs[rng.Next(treePrefabs.Length)];
-            float scale = 0.8f + (float)rng.NextDouble() * 0.9f;
+            float scale = (0.8f + (float)rng.NextDouble() * 0.9f) * EnvironmentModelScale;
             SpawnModel(parent.transform, prefab, pos, (float)(rng.NextDouble() * 360.0), scale);
         }
     }
@@ -445,7 +453,7 @@ public static class DroneSceneBuilder
             if (pool.Length == 0) continue;
 
             GameObject prefab = pool[rng.Next(pool.Length)];
-            float scale = 0.7f + (float)rng.NextDouble() * 0.8f;
+            float scale = (0.7f + (float)rng.NextDouble() * 0.8f) * EnvironmentModelScale;
             SpawnModel((placeRock ? rocksParent : foliageParent).transform, prefab, pos, (float)(rng.NextDouble() * 360.0), scale);
         }
     }

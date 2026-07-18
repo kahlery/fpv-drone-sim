@@ -33,7 +33,13 @@
       "Bash(xargs -I{} sh -c 'strings \"{}\" 2>/dev/null | grep -l \"\" >/dev/null; strings \"{}\" 2>/dev/null | grep -qi \"AndroidPlatformIconKind\" && echo \"{}\"')",
       "Bash(find \"/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Data/PlaybackEngines/AndroidPlayer\" -iname \"*Editor*.dll\" 2>/dev/null)",
       "Bash('/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' -batchmode -nographic -projectPath c:/Users/selin/Desktop/fpv-drone-sim-main -executeMethod DroneSceneBuilder.Build -quit -logFile C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/unity_build5.log)",
-      "Bash('/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' -batchmode -nographic -projectPath c:/Users/selin/Desktop/fpv-drone-sim-main -executeMethod DroneSceneBuilder.Build -quit -logFile C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/unity_build6.log)"
+      "Bash('/c/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' -batchmode -nographic -projectPath c:/Users/selin/Desktop/fpv-drone-sim-main -executeMethod DroneSceneBuilder.Build -quit -logFile C:/Users/selin/AppData/Local/Temp/claude/c--Users-selin-Desktop-fpv-drone-sim-main/ae2b7191-2a56-4b04-a476-1a9d532b6d09/scratchpad/unity_build6.log)",
+      "Bash(git commit -q -m ' *)",
+      "Bash(gh auth *)",
+      "Bash(gh repo *)",
+      "Bash(git ls-remote *)",
+      "Bash(git fetch *)",
+      "Bash(git ls-tree *)"
     ],
     "additionalDirectories": [
       "c:\\Users\\selin\\Desktop\\fpv-drone-sim-main\\Assets\\Art\\Environment"
