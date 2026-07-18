@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find . -maxdepth 3 -not -path '*/\\\\.*')",
+      "Bash(unzip -q nature-kit.zip -d nature-kit)"
+    ]
+  }
+}
