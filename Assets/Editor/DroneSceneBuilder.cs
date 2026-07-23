@@ -58,6 +58,7 @@ public static class DroneSceneBuilder
     {
         public Material GateA, GateB, Body, Arm, MotorPod, Propeller, Accent;
         public Material Concrete, RustMetal, Sandbag, Barrel;
+        public Material TankHull, TankTrack, RedStar;
     }
 
     [MenuItem("Tools/Drone Sim/Build Scene")]
@@ -79,6 +80,7 @@ public static class DroneSceneBuilder
         RemoveExisting("Foliage");
         RemoveExisting("Gates");
         RemoveExisting("Outpost");
+        RemoveExisting("Tank");
         RemoveExisting("Drone");
         RemoveExisting("HUD Canvas");
         RemoveExisting("EventSystem");
@@ -94,6 +96,7 @@ public static class DroneSceneBuilder
         BuildRocksAndFoliage(34);
         BuildGates(mats, 6);
         BuildOutpost(mats);
+        BuildTank(mats);
 
         MarkStaticRecursive(GameObject.Find("Outpost"));
 
@@ -346,7 +349,33 @@ public static class DroneSceneBuilder
             RustMetal = CreateMat("Mat_RustMetal", new Color(0.32f, 0.17f, 0.1f)),
             Sandbag = CreateMat("Mat_Sandbag", new Color(0.62f, 0.56f, 0.38f)),
             Barrel = CreateMat("Mat_Barrel", new Color(0.45f, 0.12f, 0.08f)),
+            TankHull = CreateMat("Mat_TankHull", new Color(0.22f, 0.26f, 0.15f)),
+            TankTrack = CreateMat("Mat_TankTrack", new Color(0.08f, 0.08f, 0.08f)),
+            RedStar = CreateDecalMat("Mat_RedStar", GetRedStarTexture()),
         };
+    }
+
+    // Alpha-clipped decal material (red star insignia) rather than a
+    // full transparent Surface Type - avoids having to hand-set URP's
+    // transparency blend/keyword combo from script, which is fragile
+    // across URP versions; cutout only needs _AlphaClip + _ALPHATEST_ON.
+    static Material CreateDecalMat(string name, Texture2D texture)
+    {
+        string path = $"{MaterialsFolder}/{name}.mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.SetTexture("_BaseMap", texture);
+        mat.SetFloat("_Smoothness", 0.1f);
+        mat.SetFloat("_Metallic", 0f);
+        mat.SetFloat("_AlphaClip", 1f);
+        mat.SetFloat("_Cutoff", 0.5f);
+        mat.EnableKeyword("_ALPHATEST_ON");
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     static Material CreateMat(string name, Color color)
@@ -650,6 +679,103 @@ public static class DroneSceneBuilder
         ruinWall.transform.localPosition = new Vector3(6f, 1.4f, 6f);
         ruinWall.transform.localRotation = Quaternion.Euler(0f, 20f, 8f);
         ruinWall.GetComponent<Renderer>().sharedMaterial = m.Concrete;
+    }
+
+    // A derelict low-poly Russian/Soviet-style main battle tank (T-72-ish
+    // silhouette: olive-drab hull/turret, sloped glacis plate, low round
+    // turret) marked with red star roundels on the turret sides, sitting
+    // on the flank opposite the Outpost, just outside the gate circuit
+    // like it, so it reads as another war-zone obstacle rather than
+    // blocking the race line. Colliders are left on for the same reason
+    // as the Outpost: it's meant to be flown around/into, not just
+    // scenery.
+    static void BuildTank(Mats m)
+    {
+        GameObject tank = new GameObject("Tank");
+        Vector3 basePos = new Vector3(-58f, 0f, -24f);
+        Vector3 lookDir = new Vector3(-basePos.x, 0f, -basePos.z).normalized;
+        tank.transform.position = basePos;
+        tank.transform.rotation = Quaternion.LookRotation(lookDir, Vector3.up);
+
+        const float hullLength = 4.2f, hullWidth = 2.2f, hullHeight = 0.9f;
+        const float trackHeight = 0.55f, trackWidth = 0.5f;
+        float hullY = trackHeight * 0.5f + hullHeight * 0.5f;
+
+        GameObject hull = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        hull.name = "Hull";
+        hull.transform.SetParent(tank.transform, false);
+        hull.transform.localScale = new Vector3(hullWidth, hullHeight, hullLength);
+        hull.transform.localPosition = new Vector3(0f, hullY, 0f);
+        hull.GetComponent<Renderer>().sharedMaterial = m.TankHull;
+
+        GameObject glacis = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        glacis.name = "Glacis";
+        glacis.transform.SetParent(tank.transform, false);
+        glacis.transform.localScale = new Vector3(hullWidth * 0.98f, 0.9f, 1.3f);
+        glacis.transform.localRotation = Quaternion.Euler(35f, 0f, 0f);
+        glacis.transform.localPosition = new Vector3(0f, hullY + 0.15f, hullLength * 0.5f + 0.15f);
+        glacis.GetComponent<Renderer>().sharedMaterial = m.TankHull;
+
+        foreach (float side in new[] { -1f, 1f })
+        {
+            GameObject track = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            track.name = side < 0 ? "TrackLeft" : "TrackRight";
+            track.transform.SetParent(tank.transform, false);
+            track.transform.localScale = new Vector3(trackWidth, trackHeight, hullLength + 0.6f);
+            track.transform.localPosition = new Vector3(side * (hullWidth * 0.5f + trackWidth * 0.5f - 0.1f), trackHeight * 0.5f, 0f);
+            track.GetComponent<Renderer>().sharedMaterial = m.TankTrack;
+        }
+
+        const float turretDiameter = 1.7f, turretHeight = 0.7f;
+        float turretY = hullY + hullHeight * 0.5f + turretHeight * 0.5f;
+
+        GameObject turret = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        turret.name = "Turret";
+        turret.transform.SetParent(tank.transform, false);
+        turret.transform.localScale = new Vector3(turretDiameter * 0.5f, turretHeight * 0.5f, turretDiameter * 0.5f);
+        turret.transform.localPosition = new Vector3(0f, turretY, -0.3f);
+        turret.GetComponent<Renderer>().sharedMaterial = m.TankHull;
+
+        const float barrelLength = 3.4f;
+        GameObject barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        barrel.name = "Barrel";
+        barrel.transform.SetParent(tank.transform, false);
+        barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        barrel.transform.localScale = new Vector3(0.09f, barrelLength * 0.5f, 0.09f);
+        barrel.transform.localPosition = new Vector3(0f, turretY, -0.3f + turretDiameter * 0.5f + barrelLength * 0.5f);
+        barrel.GetComponent<Renderer>().sharedMaterial = m.TankTrack;
+
+        GameObject hatch = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        hatch.name = "Hatch";
+        hatch.transform.SetParent(tank.transform, false);
+        hatch.transform.localScale = new Vector3(0.35f, 0.06f, 0.35f);
+        hatch.transform.localPosition = new Vector3(0.4f, turretY + turretHeight * 0.5f + 0.06f, -0.5f);
+        hatch.GetComponent<Renderer>().sharedMaterial = m.TankTrack;
+
+        GameObject antenna = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        antenna.name = "Antenna";
+        antenna.transform.SetParent(tank.transform, false);
+        antenna.transform.localScale = new Vector3(0.015f, 0.9f, 0.015f);
+        antenna.transform.localPosition = new Vector3(-0.55f, turretY + turretHeight * 0.5f + 0.9f, -0.6f);
+        antenna.GetComponent<Renderer>().sharedMaterial = m.TankTrack;
+
+        // Red star roundels on both turret sides - the single most
+        // recognizable "this is a Russian tank" cue.
+        float turretRadius = turretDiameter * 0.5f;
+        BuildStarDecal(tank.transform, new Vector3(turretRadius + 0.01f, turretY, -0.3f), Quaternion.Euler(0f, 90f, 0f), m);
+        BuildStarDecal(tank.transform, new Vector3(-(turretRadius + 0.01f), turretY, -0.3f), Quaternion.Euler(0f, -90f, 0f), m);
+    }
+
+    static void BuildStarDecal(Transform parent, Vector3 localPos, Quaternion localRot, Mats m)
+    {
+        GameObject star = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        star.name = "RedStar";
+        star.transform.SetParent(parent, false);
+        star.transform.localPosition = localPos;
+        star.transform.localRotation = localRot;
+        star.transform.localScale = new Vector3(0.55f, 0.55f, 1f);
+        star.GetComponent<Renderer>().sharedMaterial = m.RedStar;
+        UnityEngine.Object.DestroyImmediate(star.GetComponent<Collider>());
     }
 
     // ---------------------------------------------------------------
@@ -1351,5 +1477,88 @@ public static class DroneSceneBuilder
 
         ringSpriteCache = AssetDatabase.LoadAssetAtPath<Sprite>(path);
         return ringSpriteCache;
+    }
+
+    static Texture2D redStarTextureCache;
+
+    // Soviet/Russian five-pointed star roundel, rasterized from an actual
+    // 10-vertex star polygon (not a Sprite like the HUD circle/ring above,
+    // since this is painted onto a 3D world quad via a material's
+    // _BaseMap rather than a Canvas Image).
+    static Texture2D GetRedStarTexture()
+    {
+        if (redStarTextureCache != null) return redStarTextureCache;
+
+        string path = $"{TexturesFolder}/RedStarDecal.png";
+        Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (existing != null)
+        {
+            redStarTextureCache = existing;
+            return existing;
+        }
+
+        const int size = 128;
+        Vector2 center = new Vector2(size / 2f, size / 2f);
+        const float outerRadius = 56f;
+        const float innerRadius = outerRadius * 0.382f; // classic 5-point star ratio
+
+        Vector2[] star = new Vector2[10];
+        for (int i = 0; i < 10; i++)
+        {
+            float angle = -Mathf.PI / 2f + i * Mathf.PI / 5f;
+            float r = (i % 2 == 0) ? outerRadius : innerRadius;
+            star[i] = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
+        }
+
+        Color starColor = new Color(0.75f, 0.05f, 0.05f);
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                bool inside = PointInPolygon(p, star);
+                float edgeDist = DistToPolygonEdge(p, star);
+                float coverage = inside ? Mathf.Clamp01(edgeDist * 0.5f + 0.5f) : Mathf.Clamp01(0.5f - edgeDist * 0.5f);
+                tex.SetPixel(x, y, new Color(starColor.r, starColor.g, starColor.b, coverage));
+            }
+        }
+        tex.Apply();
+        File.WriteAllBytes(path, tex.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(tex);
+        AssetDatabase.ImportAsset(path);
+
+        TextureImporter importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        importer.textureType = TextureImporterType.Default;
+        importer.alphaIsTransparency = true;
+        importer.mipmapEnabled = true;
+        importer.SaveAndReimport();
+
+        redStarTextureCache = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        return redStarTextureCache;
+    }
+
+    static bool PointInPolygon(Vector2 p, Vector2[] poly)
+    {
+        bool inside = false;
+        for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+        {
+            Vector2 a = poly[i], b = poly[j];
+            bool crosses = (a.y > p.y) != (b.y > p.y);
+            if (crosses)
+            {
+                float xIntersect = a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x);
+                if (p.x < xIntersect) inside = !inside;
+            }
+        }
+        return inside;
+    }
+
+    static float DistToPolygonEdge(Vector2 p, Vector2[] poly)
+    {
+        float minDist = float.MaxValue;
+        for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+            minDist = Mathf.Min(minDist, DistToSegment(p, poly[j], poly[i]));
+        return minDist;
     }
 }
